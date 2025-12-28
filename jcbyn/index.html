@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT SHOP - @fuckbryx</title>
+    <style>
+        /* --- Основные стили и сброс --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0f0505; /* Очень темный, почти черный с красным оттенком */
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden; /* Скрываем стандартный скроллбар */
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* --- ТикТок Скроллинг (Scroll Snap) --- */
+        .scroll-container {
+            height: 100vh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        section {
+            height: 100vh;
+            width: 100%;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            border-bottom: 1px solid #2b0000;
+        }
+
+        /* --- Красная стилистика (не рябит) --- */
+        h1, h2 {
+            color: #ff4d4d; /* Мягкий неоновый красный */
+            text-shadow: 0 0 10px rgba(255, 77, 77, 0.3);
+            margin-bottom: 1rem;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            max-width: 600px;
+            color: #ccc;
+        }
+
+        .highlight {
+            color: #ff4d4d;
+            font-weight: bold;
+        }
+
+        .btn {
+            margin-top: 20px;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #8a0000, #b30000);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(179, 0, 0, 0.4);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 77, 77, 0.6);
+        }
+
+        /* --- Анимация появления первой страницы --- */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #slide1 .content {
+            animation: slideInUp 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* --- Стили для 2 слайда (Аватар + Инфо) --- */
+        .profile-card {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            background: rgba(30, 10, 10, 0.8);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid #4a0000;
+            backdrop-filter: blur(5px);
+            max-width: 800px;
+            gap: 30px;
+        }
+
+        .avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background-color: #333;
+            background-image: url('https://via.placeholder.com/150/8a0000/ffffff?text=Ava'); /* Заглушка, замените на свое фото */
+            background-size: cover;
+            border: 3px solid #ff4d4d;
+            box-shadow: 0 0 20px rgba(255, 77, 77, 0.2);
+            flex-shrink: 0;
+        }
+
+        .profile-info {
+            text-align: left;
+        }
+
+        /* --- Стили для Отзывов (7 слайд) --- */
+        .reviews-container {
+            background: rgba(20, 0, 0, 0.6);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #5c0000;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .review-text {
+            font-style: italic;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            transition: opacity 0.5s ease;
+        }
+
+        .stars {
+            color: #ffd700; /* Желтый цвет звезд */
+            font-size: 2rem;
+            margin-top: 10px;
+        }
+
+        .reputation {
+            margin-top: 5px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        /* --- Меню (Sidebar) --- */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 80%; /* На мобилках почти весь экран, на ПК меньше */
+            max-width: 300px;
+            height: 100vh;
+            background: #1a0505;
+            border-left: 2px solid #ff4d4d;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.8);
+            transform: translateX(100%); /* Скрыто по умолчанию */
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            padding: 40px 20px;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar h3 {
+            color: #ff4d4d;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .sidebar ul {
+            list-style: none;
+        }
+
+        .sidebar li {
+            margin: 15px 0;
+        }
+
+        .sidebar a {
+            font-size: 1.2rem;
+            transition: color 0.3s;
+        }
+
+        .sidebar a:hover {
+            color: #ff4d4d;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #ff4d4d;
+        }
+
+        /* Подсказка для свайпа */
+        .swipe-hint {
+            position: fixed;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            color: rgba(255, 77, 77, 0.5);
+            font-size: 0.8rem;
+            pointer-events: none;
+            z-index: 999;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+            100% { opacity: 0.3; }
+        }
+
+        /* Адаптив для мобильных */
+        @media (max-width: 768px) {
+            .profile-card {
+                flex-direction: column;
+                text-align: center;
+            }
+            .profile-info {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar" id="sidebar">
+        <div class="close-btn" onclick="toggleSidebar()">×</div>
+        <h3>Оглавление</h3>
+        <ul>
+            <li><a href="#slide1" onclick="toggleSidebar()">1. Главная</a></li>
+            <li><a href="#slide2" onclick="toggleSidebar()">2. Об основателе</a></li>
+            <li><a href="#slide3" onclick="toggleSidebar()">3. История OSINT</a></li>
+            <li><a href="#slide4" onclick="toggleSidebar()">4. Свобода слова</a></li>
+            <li><a href="#slide5" onclick="toggleSidebar()">5. NFT и Крипта</a></li>
+            <li><a href="#slide6" onclick="toggleSidebar()">6. Сливы баз</a></li>
+            <li><a href="#slide7" onclick="toggleSidebar()">7. Отзывы</a></li>
+            <li><a href="#slide8" onclick="toggleSidebar()">8. Дисклеймер</a></li>
+        </ul>
+    </nav>
+
+    <div class="swipe-hint">← СВАЙП МЕНЮ</div>
+
+    <div class="scroll-container" id="scrollContainer">
+        
+        <section id="slide1">
+            <div class="content">
+                <h1>1.3₽ stars - [@osintershop_bot]</h1>
+                <p style="margin-top: 15px; margin-bottom: 20px;">
+                    Лучший сервис на рынке. Надежность, скорость, качество. 
+                    Основатель <span class="highlight">@fuckbryx</span> делает вещи, которые меняют игру.
+                </p>
+                <a href="https://t.me/osintershop_bot" target="_blank">
+                    <button class="btn">Перейти в магазин</button>
+                </a>
+            </div>
+        </section>
+
+        <section id="slide2">
+            <div class="profile-card">
+                <div class="avatar" style="background-image: url('image/1.jpg'); /* Или оставьте пустым для заглушки */"></div>
+                <div class="profile-info">
+                    <h2>@fuckbryx / @shortrenter</h2>
+                    <p>Основатель магазина с одними из самых дешевых звезд на рынке.</p>
+                    <p class="highlight" style="font-size: 1.5rem; margin: 10px 0;">Цена: >1.3₽ за единицу</p>
+                    <p>Профессиональный воркер по криптобиржам. Надежность подтверждена сделками.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide3">
+            <h2>Что такое OSINT?</h2>
+            <p>OSINT (Open Source Intelligence) — это разведка по открытым источникам. История появления уходит корнями во времена Второй мировой войны, когда аналитики собирали информацию из газет и радиопередач.</p>
+            <br>
+            <p>Сегодня это мощнейший инструмент цифровой эпохи, позволяющий находить скрытые связи, деанонимизировать мошенников и получать информацию, которая лежит на поверхности, но не видна обывателю.</p>
+        </section>
+
+        <section id="slide4">
+            <h2>Свобода слова и мысли</h2>
+            <p>В мире тотального контроля интернет остается последним бастионом свободы. Мы верим, что информация должна быть доступной.</p>
+            <br>
+            <p>Свобода мысли — это право каждого человека формировать собственное мнение без цензуры и давления. В жизни и в сети каждый имеет право голоса.</p>
+        </section>
+
+        <section id="slide5">
+            <h2>Важность NFT и Криптовалюты</h2>
+            <p>Цифровые активы — это новая нефть. Криптовалюта дает финансовую независимость и анонимность, недоступную в банковской системе.</p>
+            <br>
+            <p>NFT активы (юзернеймы, номера, искусство) — это способ зафиксировать право собственности в блокчейне. Это инвестиции в будущее цифровой идентичности.</p>
+        </section>
+
+        <section id="slide6">
+            <h2>Информация о базах данных</h2>
+            <p>Утечки информации — неизбежная реальность цифрового мира. Понимание того, как происходят сливы, помогает защитить себя.</p>
+            <br>
+            <p>Мы анализируем массивы данных, чтобы понимать уязвимости систем безопасности. Знание — это оружие, и мы умеем им пользоваться.</p>
+        </section>
+
+        <section id="slide7">
+            <h2>Отзывы клиентов</h2>
+            <div class="reviews-container">
+                <div id="reviewBox" class="review-text">Загрузка отзывов...</div>
+                <div class="stars">★★★★★</div>
+                <div class="reputation">Наша репутация 5.0 звезд</div>
+            </div>
+        </section>
+
+        <section id="slide8">
+            <h2 style="color: #ff4d4d;">DISCLAIMER</h2>
+            <p style="font-size: 1.5rem;">Все совпадения с реальностью случайны.</p>
+            <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.7;">Информация предоставлена в ознакомительных целях.</p>
+        </section>
+    </div>
+
+    <script>
+        /* --- Логика отзывов --- */
+        const reviews = [
+            "@fuckbryx: Слил 50к звезд, курс топовый, всё пришло моментально.",
+            "@fuckbryx: Брал звезды для бота, продавец не подвел. Рекомендую!",
+            "@fuckbryx: Самая быстрая сделка по старс в моей жизни. +реп.",
+            "@fuckbryx: Продал пачку звезд, цена выше чем у других. Кайф.",
+            "@fuckbryx: Звезды на базе, всё честно и без холда.",
+            "@fuckbryx: Работаем не первый раз, скупает звезды тоннами.",
+            "@fuckbryx: Залил звезды за 2 минуты, сервис на высоте.",
+            "@fuckbryx: Лучший прайс на звезды на рынке сейчас.",
+            "@fuckbryx: Всё четко, звезды упали на баланс мгновенно.",
+            "@fuckbryx: Продал 100к звезд, сделка через гаранта прошла идеально.",
+            "@fuckbryx: Если нужны звезды — только к нему. Проверено.",
+            "@fuckbryx: Сделка по звездам прошла успешно, рекомендую к сотрудничеству.",
+            "@fuckbryx: Быстрый вывод звезд в фиат, всё супер.",
+            "@fuckbryx: Не ожидал такой скорости, звезды уже у меня.",
+            "@fuckbryx: Топовый селлер, звезды всегда в наличии",
+            "@fuckbryx: Купил редкий юзер, переоформили через Fragment за секунды.",
+            "@fuckbryx: Продал свой личный NFT-тег, деньги получил сразу.",
+            "@fuckbryx: Шикарный выбор юзернеймов, забрал себе сочный лот.",
+            "@fuckbryx: Сделка по TON прошла гладко, юзернейм уже на моем кошельке.",
+            "@fuckbryx: Помог с оценкой и продажей NFT-нейма, профи своего дела.",
+            "@fuckbryx: Забрал короткий юзернейм по очень вкусной цене.",
+            "@fuckbryx: Всё прозрачно, чеки из блокчейна предоставил. +реп.",
+            "@fuckbryx: Лучший посредник для сделок с Fragment.",
+            "@fuckbryx: Продал через него 3 премиум-юзера, всё чисто.",
+            "@fuckbryx: Юзернейм прилетел на мой TON-кошелек без задержек.",
+            "@fuckbryx: Огромное спасибо за помощь в переоформлении NFT.",
+            "@fuckbryx: Честный продавец, цены на NFT-теги не гнет.",
+            "@fuckbryx: Слил коллекционный юзернейм, оплата пришла моментально.",
+            "@fuckbryx: Работаем по NFT уже полгода, ни одного косяка.",
+            "@fuckbryx: Юзернейм получен, всё соответствует описанию. Максимальный профит!"
+        ];
+
+        let currentReviewIndex = 0;
+        const reviewBox = document.getElementById('reviewBox');
+
+        function updateReview() {
+            // Эффект исчезновения
+            reviewBox.style.opacity = 0;
+            
+            setTimeout(() => {
+                reviewBox.textContent = reviews[currentReviewIndex];
+                // Эффект появления
+                reviewBox.style.opacity = 1;
+                
+                currentReviewIndex = (currentReviewIndex + 1) % reviews.length;
+            }, 500); // Половина времени на исчезновение
+        }
+
+        // Запуск сразу и интервал 3 секунды
+        updateReview();
+        setInterval(updateReview, 3000);
+
+
+        /* --- Логика Свайпа Меню --- */
+        const sidebar = document.getElementById('sidebar');
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('active');
+        }
+
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, false);
+
+        document.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, false);
+
+        function handleSwipe() {
+            // Если свайп влево (от правого края к центру)
+            if (touchStartX > window.innerWidth * 0.8 && touchStartX - touchEndX > 50) {
+                sidebar.classList.add('active');
+            }
+            
+            // Если свайп вправо (закрыть меню)
+            if (touchEndX - touchStartX > 50) {
+                sidebar.classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>
